@@ -366,6 +366,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .field input::placeholder, .field textarea::placeholder { color: #77726b; }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: rgba(255,138,31,0.05); }
+.field input.is-invalid { border-color: #ff6b6b; background: rgba(255, 90, 90, 0.07); }
+.field input.is-invalid:focus { border-color: #ff6b6b; background: rgba(255, 90, 90, 0.09); }
+.field-hint { display: block; margin-top: 6px; font-size: 12px; line-height: 1.4; color: #8f8a83; }
+.field input.is-invalid + .field-hint { color: #ff9d9d; }
 .field textarea { min-height: 110px; resize: vertical; }
 .field select option { background: #1a1a1f; color: var(--text); }
 .form-note { font-size: 12.5px; color: #817c75; margin-top: 14px; line-height: 1.5; }

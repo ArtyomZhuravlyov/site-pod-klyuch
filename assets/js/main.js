@@ -113,10 +113,9 @@
   setLink('[data-contact="phone"]', cfg.phone ? 'tel:' + String(cfg.phone).replace(/[^\d+]/g, '') : '', cfg.phone || '');
   setLink('[data-contact="email"]', cfg.email ? 'mailto:' + cfg.email : '', cfg.email || '');
   setLink('[data-contact="max"]', cfg.max || '');
-  setLink('[data-contact="whatsapp"]', cfg.whatsapp || '');
 
-  // Если мессенджеры не указаны — скрываем карточку «Удобнее написать напрямую?»
-  if (!cfg.max && !cfg.whatsapp) {
+  // Если MAX не указан — скрываем карточку «Удобнее написать напрямую?»
+  if (!cfg.max) {
     document.querySelectorAll('.side-card').forEach(function (el) { el.style.display = 'none'; });
   }
 
@@ -224,6 +223,43 @@
     msgBox.style.display = 'block';
   }
 
+  /* Проверка контакта: принимаем только телефон или e-mail */
+  function isValidEmail(v) {
+    return v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  }
+  function isValidPhone(v) {
+    if (!/^\+?[\d\s\-().]+$/.test(v)) return false;
+    var digits = v.replace(/\D/g, '');
+    if (digits.length < 10 || digits.length > 15) return false;
+    // отсекаем явные «заглушки» вроде 0000000000 или 1111111111
+    var seen = {}, distinct = 0;
+    for (var i = 0; i < digits.length; i++) {
+      if (!seen[digits.charAt(i)]) { seen[digits.charAt(i)] = true; distinct++; }
+    }
+    return distinct >= 3;
+  }
+  function isValidContact(v) {
+    var s = (v || '').trim();
+    if (!s) return false;
+    if (isValidEmail(s)) return true;
+    return isValidPhone(s);
+  }
+  function markInvalid(input, invalid) {
+    if (!input) return;
+    if (invalid) {
+      input.classList.add('is-invalid');
+      input.setAttribute('aria-invalid', 'true');
+    } else {
+      input.classList.remove('is-invalid');
+      input.removeAttribute('aria-invalid');
+    }
+  }
+  var nameInput = document.getElementById('f-name');
+  var contactInput = document.getElementById('f-contact');
+  [nameInput, contactInput].forEach(function (inp) {
+    if (inp) inp.addEventListener('input', function () { markInvalid(inp, false); });
+  });
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var fd = new FormData(form);
@@ -234,16 +270,32 @@
       message: (fd.get('message') || '').toString().trim(),
       _subject: 'Новая заявка с сайта — ' + ((fd.get('name') || '').toString().trim() || 'без имени')
     };
-    if (!data.name || !data.contact) {
-      showMsg('err', 'Пожалуйста, укажите имя и контакт для связи (телефон, MAX или e-mail).');
+    if (!data.name) {
+      markInvalid(nameInput, true);
+      markInvalid(contactInput, false);
+      showMsg('err', 'Пожалуйста, укажите имя — как к вам обращаться.');
+      if (nameInput) nameInput.focus();
       return;
     }
+    if (!data.contact) {
+      markInvalid(contactInput, true);
+      showMsg('err', 'Укажите телефон или e-mail для связи — без них я не смогу ответить.');
+      if (contactInput) contactInput.focus();
+      return;
+    }
+    if (!isValidContact(data.contact)) {
+      markInvalid(contactInput, true);
+      showMsg('err', 'Проверьте контакт: нужен телефон (например, +7 900 000-00-00) или e-mail (например, name@mail.ru).');
+      if (contactInput) contactInput.focus();
+      return;
+    }
+    markInvalid(contactInput, false);
     var text = buildText(data);
     var btn = form.querySelector('button[type="submit"]');
     var oldLabel = btn ? btn.textContent : '';
     var w3key = (cfg.web3formsKey || '').replace(/\s+/g, '');
     var endpoint = (cfg.formEndpoint || '').trim();
-    var chat = cfg.max || cfg.whatsapp || '';
+    var chat = cfg.max || '';
 
     function unlock() {
       if (btn) { btn.disabled = false; btn.textContent = oldLabel; }
@@ -308,7 +360,7 @@
       if (cfg.email) {
         showMailFallback('err', 'Сервис отправки заявок сейчас недоступен, поэтому автоматически заявка не ушла. Напишите на ' + cfg.email + ' или нажмите, чтобы открыть письмо с готовой заявкой:', data, text);
       } else {
-        showMsg('err', 'Не удалось отправить заявку. Напишите мне в MAX или WhatsApp — контакты рядом.');
+        showMsg('err', 'Не удалось отправить заявку. Попробуйте ещё раз или напишите мне на e-mail — контакты указаны на странице.');
       }
     });
   });
