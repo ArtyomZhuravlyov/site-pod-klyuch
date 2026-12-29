@@ -14,30 +14,35 @@
 
   /* ---------- Мобильная анимация: плашка в hero уезжает в сторону при скролле ---------- */
   var fc2 = document.querySelector('.hero .fc-2');
-  var mobileMq = window.matchMedia('(max-width: 920px)');
-  var reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
   var heroTick = false;
   function heroScrollFx() {
     heroTick = false;
     if (!fc2) return;
-    if (!mobileMq.matches || reduceMq.matches) {
+    var isMobile = window.innerWidth <= 920 || (window.matchMedia && window.matchMedia('(max-width: 920px)').matches);
+    if (!isMobile) {
       fc2.style.transform = '';
       fc2.style.opacity = '';
       return;
     }
-    var y = window.scrollY || window.pageYOffset || 0;
-    var dist = Math.min((window.innerHeight || 700) * 0.9, 520);
-    var p = Math.max(0, Math.min(1, y / dist));
+    var y = window.pageYOffset || document.documentElement.scrollTop || window.scrollY || 0;
+    var p = Math.max(0, Math.min(1, (y - 110) / 330));
     var e = p * p * (3 - 2 * p);
-    fc2.style.transform = 'translate3d(' + (e * 180).toFixed(1) + 'px,' + (e * 26).toFixed(1) + 'px,0) rotate(' + (e * 9).toFixed(2) + 'deg) scale(' + (1 - e * 0.1).toFixed(3) + ')';
-    fc2.style.opacity = (1 - e * 0.95).toFixed(3);
+    fc2.style.transform = 'translate3d(' + (e * 280).toFixed(1) + 'px,' + (e * -42).toFixed(1) + 'px,0) rotate(' + (e * 14).toFixed(2) + 'deg) scale(' + (1 - e * 0.14).toFixed(3) + ')';
+    fc2.style.opacity = (1 - e * 0.99).toFixed(3);
   }
   function onHeroScroll() {
-    if (!heroTick) { heroTick = true; window.requestAnimationFrame(heroScrollFx); }
+    if (!fc2) return;
+    if (window.requestAnimationFrame) {
+      if (!heroTick) { heroTick = true; window.requestAnimationFrame(heroScrollFx); }
+    } else {
+      heroScrollFx();
+    }
   }
   if (fc2) {
     window.addEventListener('scroll', onHeroScroll, { passive: true });
     window.addEventListener('resize', onHeroScroll);
+    window.addEventListener('touchmove', onHeroScroll, { passive: true });
+    document.addEventListener('scroll', onHeroScroll, { passive: true });
     heroScrollFx();
   }
 
@@ -192,6 +197,33 @@
       'Задача: ' + (data.message || '—');
   }
 
+  function mailtoHref(data, text) {
+    return 'mailto:' + (cfg.email || '') + '?subject=' + encodeURIComponent(data._subject) + '&body=' + encodeURIComponent(text);
+  }
+
+  // Запасной вариант: текст заявки уже скопирован в буфер, показываем сообщение
+  // с адресом почты и кнопкой «Открыть письмо с заявкой».
+  function showMailFallback(kind, lead, data, text) {
+    if (!msgBox) return;
+    msgBox.className = 'form-msg ' + kind;
+    msgBox.innerHTML = '';
+    var p1 = document.createElement('div');
+    p1.textContent = lead;
+    msgBox.appendChild(p1);
+    if (cfg.email) {
+      var p2 = document.createElement('div');
+      p2.style.marginTop = '8px';
+      var a = document.createElement('a');
+      a.href = mailtoHref(data, text);
+      a.textContent = 'Открыть письмо с заявкой →';
+      a.style.fontWeight = '700';
+      a.style.textDecoration = 'underline';
+      p2.appendChild(a);
+      msgBox.appendChild(p2);
+    }
+    msgBox.style.display = 'block';
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var fd = new FormData(form);
@@ -209,52 +241,75 @@
     var text = buildText(data);
     var btn = form.querySelector('button[type="submit"]');
     var oldLabel = btn ? btn.textContent : '';
+    var w3key = (cfg.web3formsKey || '').replace(/\s+/g, '');
+    var endpoint = (cfg.formEndpoint || '').trim();
+    var chat = cfg.max || cfg.whatsapp || '';
+
+    function unlock() {
+      if (btn) { btn.disabled = false; btn.textContent = oldLabel; }
+    }
+
+    // Нет подключённого сервиса отправки: открываем почтовое приложение с готовым письмом или чат.
+    // Буфер обмена не используем, чтобы браузер не спрашивал разрешение на доступ к нему.
+    function manualFallback() {
+      unlock();
+      if (chat) {
+        showMsg('ok', 'Открываю чат — напишите пару слов о задаче, отвечу в ближайшее время.');
+        window.open(chat, '_blank', 'noopener');
+        return;
+      }
+      if (cfg.email) {
+        showMailFallback('ok', 'Открываю почтовое приложение с готовым письмом на ' + cfg.email + ' — останется нажать «Отправить». Если письмо не открылось, напишите на ' + cfg.email + ' или нажмите:', data, text);
+        window.location.href = mailtoHref(data, text);
+      } else {
+        showMsg('ok', 'Заявка принята. Напишите, пожалуйста, пару слов о задаче — контакты указаны на странице.');
+      }
+    }
+
     if (btn) { btn.disabled = true; btn.textContent = 'Отправляю…'; }
 
-    if (cfg.formEndpoint) {
-      fetch(cfg.formEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(data)
-      }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (j) {
-          if (!r.ok || j.success === false || j.success === 'false') throw new Error('send failed');
-        });
-      }).then(function () {
-        form.reset();
-        showMsg('ok', 'Спасибо! Заявка отправлена. Перехожу на страницу благодарности…');
-        window.location.href = 'thanks.html';
-      }).catch(function () {
-        showMsg('err', 'Не удалось отправить заявку. Напишите мне в MAX, WhatsApp или на e-mail — контакты рядом.');
-        // чтобы текст заявки не потерялся — копируем его в буфер обмена
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).catch(function () {});
-        }
-      }).finally(function () {
-        if (btn) { btn.disabled = false; btn.textContent = oldLabel; }
-      });
+    var url, payload;
+    if (w3key) {
+      // Web3Forms (https://web3forms.com) — ключ приходит на почту
+      url = 'https://api.web3forms.com/submit';
+      payload = {
+        access_key: w3key,
+        subject: data._subject,
+        from_name: 'Сайт «Сайты под ключ»',
+        name: data.name,
+        contact: data.contact,
+        service: data.service,
+        message: data.message
+      };
+    } else if (endpoint) {
+      // Formspree / FormSubmit / Getform и другие сервисы, принимающие JSON
+      url = endpoint;
+      payload = data;
+    } else {
+      manualFallback();
       return;
     }
 
-    // Без подключённой формы: копируем заявку в буфер и открываем мессенджер (если он указан)
-    var chat = cfg.max || cfg.whatsapp || '';
-    var done = function (copied) {
-      if (btn) { btn.disabled = false; btn.textContent = oldLabel; }
-      if (copied && chat) {
-        showMsg('ok', 'Текст заявки скопирован в буфер обмена. Открываю чат — вставьте сообщение (Ctrl+V) и отправьте.');
-      } else if (copied) {
-        showMsg('ok', 'Текст заявки скопирован в буфер обмена. Отправьте его мне в MAX, WhatsApp или на e-mail — контакты указаны на странице.');
-      } else if (chat) {
-        showMsg('ok', 'Открываю чат. Напишите, пожалуйста, пару слов о задаче — отвечу в ближайшее время.');
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || j.success === false || j.success === 'false' || j.ok === false) throw new Error('send failed');
+      });
+    }).then(function () {
+      form.reset();
+      showMsg('ok', 'Спасибо! Заявка отправлена. Перехожу на страницу благодарности…');
+      window.location.href = 'thanks.html';
+    }).catch(function () {
+      // Сервис недоступен — заявка не теряется: предлагаем отправить её письмом с готовым текстом
+      unlock();
+      if (cfg.email) {
+        showMailFallback('err', 'Сервис отправки заявок сейчас недоступен, поэтому автоматически заявка не ушла. Напишите на ' + cfg.email + ' или нажмите, чтобы открыть письмо с готовой заявкой:', data, text);
       } else {
-        showMsg('ok', 'Заявка принята. Напишите, пожалуйста, пару слов о задаче в MAX, WhatsApp или на e-mail — контакты указаны на странице.');
+        showMsg('err', 'Не удалось отправить заявку. Напишите мне в MAX или WhatsApp — контакты рядом.');
       }
-      if (chat) window.open(chat, '_blank', 'noopener');
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { done(true); }).catch(function () { done(false); });
-    } else {
-      done(false);
-    }
+    });
   });
 })();

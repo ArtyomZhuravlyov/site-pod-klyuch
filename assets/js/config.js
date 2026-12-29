@@ -6,7 +6,7 @@ window.SITE_CONFIG = {
   // Телефон в формате +79001234567 (ссылка tel: и номер в контактах)
   phone: "",
 
-  // E-mail для связи и для приёма заявок с формы
+  // E-mail для связи и для приёма заявок
   email: "artyom.zhuravlyov.spbk@mail.ru",
 
   // Ссылка на профиль в мессенджере MAX (например: "https://max.ru/u/...")
@@ -15,8 +15,19 @@ window.SITE_CONFIG = {
   // Ссылка на WhatsApp (например: "https://wa.me/79001234567")
   whatsapp: "",
 
-  // Адрес приёма формы: FormSubmit (бесплатно, без регистрации).
-  // Заявки приходят на почту из поля email выше.
-  // Если очистить поле — форма скопирует текст заявки в буфер и откроет MAX или WhatsApp (если указаны).
-  formEndpoint: "https://formsubmit.co/ajax/artyom.zhuravlyov.spbk@mail.ru"
+  /* ---------- Отправка формы заявки ---------- */
+
+  // Вариант 1 — Web3Forms (без регистрации и пароля):
+  //   1) откройте https://web3forms.com/ и введите почту artyom.zhuravlyov.spbk@mail.ru
+  //   2) скопируйте Access Key из письма и вставьте сюда (между кавычками):
+  web3formsKey: "",
+
+  // Вариант 2 — Formspree / Getform / FormSubmit (если используете их, вставьте адрес формы):
+  //   Formspree:  "https://formspree.io/f/xxxxxxx"
+  //   FormSubmit: "https://formsubmit.co/ajax/artyom.zhuravlyov.spbk@mail.ru"  (нужна активация по письму;
+  //               на 29.12.2026 сервис FormSubmit временно не работает — отвечает ошибкой 521)
+  formEndpoint: "",
+
+  // Если оба поля пустые (или сервис недоступен) — заявка не теряется:
+  // открывается почтовое приложение с готовым письмом на email (останется нажать «Отправить»).
 };
