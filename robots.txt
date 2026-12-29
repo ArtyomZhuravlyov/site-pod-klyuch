@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /site-pod-klyuch/privacy.html
+Disallow: /site-pod-klyuch/thanks.html
+
+Sitemap: https://artyomzhuravlyov.github.io/site-pod-klyuch/sitemap.xml
