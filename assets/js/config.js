@@ -17,10 +17,10 @@ window.SITE_CONFIG = {
 
   /* ---------- Отправка формы заявки ---------- */
 
-  // Вариант 1 — Web3Forms (без регистрации и пароля):
+  // Вариант 1 — Web3Forms (без регистрации и пароля) — ПОДКЛЮЧЁН И РАБОТАЕТ:
   //   1) откройте https://web3forms.com/ и введите почту artyom.zhuravlyov.spbk@mail.ru
   //   2) скопируйте Access Key из письма и вставьте сюда (между кавычками):
-  web3formsKey: "",
+  web3formsKey: "bfdf3dcf-58cd-4cc4-ac06-97e7795321ee",
 
   // Вариант 2 — Formspree / Getform / FormSubmit (если используете их, вставьте адрес формы):
   //   Formspree:  "https://formspree.io/f/xxxxxxx"
